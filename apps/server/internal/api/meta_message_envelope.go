@@ -19,7 +19,8 @@ type metaMessageEnvelope struct {
 					Profile struct {
 						Name string `json:"name"`
 					} `json:"profile"`
-					WAID string `json:"wa_id"`
+					WAID   string `json:"wa_id"`
+					UserID string `json:"user_id"`
 				} `json:"contacts"`
 			} `json:"value"`
 		} `json:"changes"`

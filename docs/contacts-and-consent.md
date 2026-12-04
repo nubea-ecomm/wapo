@@ -38,6 +38,17 @@ On the next successful mapped send, legacy inbox histories for that input are
 joined transactionally under the identity. Existing contact records and their
 customizations are retained. Marketing suppression checks both identifiers.
 
+### Users without a visible phone number
+
+Meta omits the phone of users who adopted a WhatsApp username and identifies
+them by a business-scoped user ID (BSUID, for example `US.13491208655302741918`)
+in `from_user_id`, `recipient_user_id` and `contacts[].user_id`. When the phone
+is missing, Wapo uses the BSUID as the conversation's contact, stores it as the
+contact's `business_scoped_user_id` (never as `phone_number`) and keeps it
+unchanged in `payload.to`. Sends whose `to` is a BSUID reach Meta in its
+`recipient` field instead of `to`, so inbox replies and templates work for these
+users. A phone, when Meta sends one, still takes precedence.
+
 Historical provider responses already stored by earlier versions can establish
 the mapping. If no provider evidence links two numbers, Wapo leaves them separate;
 a `131030` error alone does not establish identity and does not trigger retries.

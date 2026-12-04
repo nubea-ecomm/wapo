@@ -145,14 +145,17 @@ func (s *Server) processMetaWebhook(r *http.Request, p string, raw []byte) error
 				}
 
 				contactName := ""
+				// Meta omits the phone of users who adopted a username; their
+				// BSUID then identifies the conversation and receives replies.
+				from := store.WhatsAppUser(str(message, "from"), str(message, "from_user_id"))
 
 				for _, contact := range v.Contacts {
-					if contact.WAID == str(message, "from") {
+					if (contact.WAID != "" && contact.WAID == str(message, "from")) || (contact.UserID != "" && contact.UserID == str(message, "from_user_id")) {
 						contactName = contact.Profile.Name
 					}
 				}
 
-				msg := store.Object{"id": id, "connection_id": str(c, "id"), "channel": "whatsapp", "phone_number_id": v.Metadata.PhoneID, "direction": "inbound", "status": "received", "from": str(message, "from"), "contact_name": contactName, "timestamp": str(message, "timestamp"), "payload": message}
+				msg := store.Object{"id": id, "connection_id": str(c, "id"), "channel": "whatsapp", "phone_number_id": v.Metadata.PhoneID, "direction": "inbound", "status": "received", "from": from, "contact_name": contactName, "timestamp": str(message, "timestamp"), "payload": message}
 				event := s.compatibilityEvent("whatsapp.message.received", c, msg, nil)
 
 				e = delivery.Record(r.Context(), s.Store, p, source, "whatsapp.message.received", event, str(c, "id"), func(tx pgx.Tx) error {
@@ -171,7 +174,7 @@ func (s *Server) processMetaWebhook(r *http.Request, p string, raw []byte) error
 					continue
 				}
 
-				msg := store.Object{"id": id, "connection_id": str(c, "id"), "phone_number_id": v.Metadata.PhoneID, "direction": "outbound", "channel": "whatsapp", "to": str(status, "recipient_id"), "status": state, "timestamp": str(status, "timestamp"), "statuses": []any{status}, "payload": store.Object{}}
+				msg := store.Object{"id": id, "connection_id": str(c, "id"), "phone_number_id": v.Metadata.PhoneID, "direction": "outbound", "channel": "whatsapp", "to": store.WhatsAppUser(str(status, "recipient_id"), str(status, "recipient_user_id")), "status": state, "timestamp": str(status, "timestamp"), "statuses": []any{status}, "payload": store.Object{}}
 				name := "whatsapp.message." + state
 				event := s.compatibilityEvent(name, c, msg, status["errors"])
 

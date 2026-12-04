@@ -67,3 +67,24 @@ func TestWhatsAppProviderErrorsAreNotRetried(t *testing.T) {
 		t.Fatalf("provider error lost or retried: %v", e)
 	}
 }
+
+func TestWhatsAppAddressesBusinessScopedUsersThroughRecipient(t *testing.T) {
+	var sent map[string]any
+
+	h := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&sent)
+
+		io.WriteString(w, `{"messages":[{"id":"wamid.2"}]}`)
+	}))
+
+	defer h.Close()
+
+	payload := store.Object{"to": "US.13491208655302741918", "type": "text", "text": store.Object{"body": "Hola"}}
+	if _, e := (WhatsApp{BaseURL: h.URL, Version: "v24.0"}).Send(context.Background(), store.Object{"external_id": "123"}, "token", payload); e != nil {
+		t.Fatal(e)
+	}
+
+	if sent["recipient"] != "US.13491208655302741918" || sent["to"] != nil || payload["to"] == nil {
+		t.Fatalf("BSUID not sent as recipient, or the caller's payload was changed: %#v %#v", sent, payload)
+	}
+}
