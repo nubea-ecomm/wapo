@@ -60,7 +60,7 @@ func (s *Server) receiveCoexistence(r *http.Request, p string, raw []byte) error
 						}
 
 						id := str(message, "id")
-						msg := store.Object{"id": id, "connection_id": str(c, "id"), "channel": "whatsapp", "phone_number_id": str(c, "external_id"), "direction": "outbound", "status": "sent", "from": str(message, "from"), "to": str(message, "to"), "timestamp": str(message, "timestamp"), "payload": message, "source": "business_app"}
+						msg := store.Object{"id": id, "connection_id": str(c, "id"), "channel": "whatsapp", "phone_number_id": str(c, "external_id"), "direction": "outbound", "status": "sent", "from": str(message, "from"), "to": store.WhatsAppUser(str(message, "to"), str(message, "to_user_id")), "timestamp": str(message, "timestamp"), "payload": message, "source": "business_app"}
 						event := s.compatibilityEvent("whatsapp.message.sent", c, msg, nil)
 
 						source := "echo:" + id

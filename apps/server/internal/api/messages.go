@@ -93,8 +93,11 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, c, payload store.O
 	}
 
 	if typ == "whatsapp" {
-		if contact := normalizedPhone(str(payload, "to")); contact != "" {
-			payload["to"] = contact
+		// A BSUID addresses a user whose phone Meta withholds; keep it intact.
+		if to := str(payload, "to"); !store.IsBusinessScopedUserID(to) {
+			if contact := normalizedPhone(to); contact != "" {
+				payload["to"] = contact
+			}
 		}
 	}
 

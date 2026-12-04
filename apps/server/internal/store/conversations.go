@@ -69,7 +69,12 @@ func SaveMessage(ctx context.Context, tx pgx.Tx, p string, msg Object) error {
 		displayName = contact
 	}
 
-	contactRecord := Object{"id": ConversationID(connection, contact), "wa_id": contact, "phone_number": contact, "connection_id": connection, "profile_name": profileName, "display_name": displayName, "display_name_custom": false, "business_scoped_user_id": payload["from_user_id"], "parent_business_scoped_user_id": payload["from_parent_user_id"], "username": payload["username"], "properties": Object{}, "updated_at": time.Now().UTC().Format(time.RFC3339Nano)}
+	phone, scopedUserID := contact, payload["from_user_id"]
+	if IsBusinessScopedUserID(contact) {
+		phone, scopedUserID = "", contact
+	}
+
+	contactRecord := Object{"id": ConversationID(connection, contact), "wa_id": phone, "phone_number": phone, "connection_id": connection, "profile_name": profileName, "display_name": displayName, "display_name_custom": false, "business_scoped_user_id": scopedUserID, "parent_business_scoped_user_id": payload["from_parent_user_id"], "username": payload["username"], "properties": Object{}, "updated_at": time.Now().UTC().Format(time.RFC3339Nano)}
 	contactJSON, _ := json.Marshal(contactRecord)
 
 	if _, e := tx.Exec(ctx, `INSERT INTO resources(project_id,kind,id,data) VALUES($1,'contacts',$2,$3) ON CONFLICT(project_id,kind,id) DO UPDATE SET data=resources.data

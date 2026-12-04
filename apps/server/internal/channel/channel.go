@@ -49,7 +49,7 @@ type WhatsApp struct {
 
 func (WhatsApp) Capabilities() Capabilities { return Capabilities{true, true, true, true} }
 func (w WhatsApp) Send(ctx context.Context, c store.Object, token string, payload store.Object) (Result, error) {
-	b, _ := json.Marshal(payload)
+	b, _ := json.Marshal(metaRecipient(payload))
 
 	status, raw, e := w.Call(ctx, http.MethodPost, w.Version+"/"+url.PathEscape(c["external_id"].(string))+"/"+w.messageEndpoint(), token, b, "")
 	if e != nil {
@@ -129,4 +129,23 @@ func (w WhatsApp) messageEndpoint() string {
 	}
 
 	return "messages"
+}
+
+// metaRecipient addresses a user known only by their business-scoped user ID
+// through Meta's `recipient` field; phone numbers keep using `to`.
+func metaRecipient(payload store.Object) store.Object {
+	to, _ := payload["to"].(string)
+	if !store.IsBusinessScopedUserID(to) {
+		return payload
+	}
+
+	out := make(store.Object, len(payload))
+	for key, value := range payload {
+		out[key] = value
+	}
+
+	delete(out, "to")
+	out["recipient"] = to
+
+	return out
 }
